@@ -63,7 +63,7 @@
   </section>
 
   <section class="card span4">
-    <h2>Today's top 3 <small class="sample">sample</small></h2>
+    <h2><span id="todoTitle">Today's top 3</span> <small class="sample" id="todoSrc">sample</small></h2>
     <ol id="top3"></ol>
     <div class="group" style="margin-top:14px">Road to $1K</div>
     <div class="bar"><i id="r1k" style="width:0"></i></div>
@@ -84,6 +84,7 @@
 </main>
 
 <script src="private.js" onerror="void 0"></script>
+<script src="ascend.js" onerror="void 0"></script>
 <script>
 /* ===== EDIT ME ===== */
 // Public on GitHub Pages; private mode turns on only when private.js (kept on your PC, never committed) sets window.PRIVATE.
@@ -168,7 +169,15 @@ if(!IS_PRIVATE){
   for(const [g,ls] of Object.entries(PRIVATE.links||{})) LINKS[g]=[...ls,...(LINKS[g]||[])];
   PROJECTS.forEach(p=>p[4]=[...((PRIVATE.projectLinks||{})[p[0]]||[]),...p[4]]);
 }
-document.getElementById("top3").innerHTML = TOP3.map(t=>`<li>${t}</li>`).join("");
+if(IS_PRIVATE && window.ASCEND){
+  const A = window.ASCEND, fmt = d => d ? new Date(d).toLocaleDateString("en-SG",{day:"numeric",month:"short"}) : "";
+  document.getElementById("todoTitle").textContent = "To do";
+  const src = document.getElementById("todoSrc"); src.className = "next"; src.textContent = "from Ascend · " + A.syncedAt;
+  document.getElementById("top3").innerHTML = A.tasks.slice(0,6).map(t=>`<li${t.overdue?' style="color:var(--bad)"':''}>${t.title}${t.due?` <span class="next">· ${t.overdue?"overdue ":""}${fmt(t.due)}</span>`:""}</li>`).join("") || "<li>All clear</li>";
+  document.getElementById("top3").insertAdjacentHTML("afterend", A.goals.map(g=>`<div class="group">${g.emoji} ${g.name}${g.deadline?` · by ${fmt(g.deadline)}`:""}</div><div class="bar"><i style="width:${g.target?Math.min(100,g.done/g.target*100):0}%"></i></div><div class="next">${g.done} / ${g.target}</div>`).join(""));
+} else {
+  document.getElementById("top3").innerHTML = TOP3.map(t=>`<li>${t}</li>`).join("");
+}
 const r = ROAD_TO_1K;
 document.getElementById("r1k").style.width = r.earned==null?"0":Math.min(100,r.earned/r.goal*100)+"%";
 document.getElementById("r1kText").textContent = r.earned==null?"S$ figure appears once Cards v2 is linked":`S$${r.earned} of S$${r.goal}`;
