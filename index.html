@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ben's HQ</title>
+<style>
+  :root{--bg:#0f1420;--card:#171e2e;--line:#26304a;--text:#e8ecf4;--muted:#8a96b0;--accent:#5b8cff;--good:#3ecf8e;--warn:#f5b84a;--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;justify-content:space-between;align-items:flex-end;padding:24px 32px 8px;flex-wrap:wrap;gap:12px}
+  h1{margin:0;font-size:26px}
+  .sub{color:var(--muted);font-size:14px}
+  .counters{display:flex;gap:12px}
+  .counter{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center}
+  .counter b{display:block;font-size:22px}
+  .counter span{font-size:12px;color:var(--muted)}
+  main{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;padding:16px 32px 32px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between}
+  .card h2 small{text-transform:none;letter-spacing:0;font-weight:400}
+  .span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+  @media(max-width:1100px){.span4,.span5,.span7,.span8{grid-column:span 12}}
+  .proj{display:grid;grid-template-columns:1.4fr .7fr 1fr 2fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .proj:first-of-type{border-top:none}
+  .bar{height:6px;background:#0b0f18;border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .High{color:var(--bad);border-color:#5a2b33}.Medium{color:var(--warn)}.Low{color:var(--muted)}
+  .next{color:var(--muted);font-size:13px}
+  .links{display:flex;gap:6px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .linkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .linkgrid a{background:#0f1524;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font-size:14px}
+  .linkgrid a small{display:block;color:var(--muted);font-size:11px}
+  .group{margin:10px 0 4px;font-size:12px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{background:#0f1524;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .sample{font-size:11px;color:var(--warn)}
+  svg{width:100%;height:70px}
+  ol{margin:0;padding-left:20px}ol li{margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="greet">Morning, Ben</h1>
+    <div class="sub" id="today"></div>
+  </div>
+  <div class="counters">
+    <div class="counter"><b id="ord">–</b><span>days to ORD</span></div>
+    <div class="counter"><b id="nus">–</b><span>days to NUS</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card span8">
+    <h2>Projects <small>from To Do List, Projects tab · snapshot 16 Dec 2026</small></h2>
+    <div id="projects"></div>
+  </section>
+
+  <section class="card span4">
+    <h2>Today's top 3 <small class="sample">sample</small></h2>
+    <ol id="top3"></ol>
+    <div class="group" style="margin-top:14px">Road to $1K</div>
+    <div class="bar"><i id="r1k" style="width:0"></i></div>
+    <div class="next" id="r1kText"></div>
+  </section>
+
+  <section class="card span5">
+    <h2>Fitness · last 7 days <small class="sample">sample data until Polar sync is set up</small></h2>
+    <div class="stats" id="fit"></div>
+    <div class="group">Sleep (hrs)</div>
+    <svg id="sleepChart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section class="card span7">
+    <h2>Quick links</h2>
+    <div id="linkgroups"></div>
+  </section>
+</main>
+
+<script src="private.js" onerror="void 0"></script>
+<script>
+/* ===== EDIT ME ===== */
+// Public on GitHub Pages; private mode turns on only when private.js (kept on your PC, never committed) sets window.PRIVATE.
+const IS_PRIVATE = !!window.PRIVATE;
+const ORD_DATE = "2028-05-02";   // ORD 2 May 2028
+const NUS_DATE = "2028-08-07";   // placeholder: NUS term start (check when offer comes)
+const ROAD_TO_1K = { earned: null, goal: 1000 }; // filled from Cards v2 once live data is on
+
+const gh = r => `https://github.com/belipede/${r}`;
+
+const LINKS = {
+  "Plan": [
+  ],
+  "Cards": [
+    ["Slabfolio repo", gh("slabfolio-web"), "GitHub"],
+    ["eBay", "https://www.ebay.com", "Market"],
+  ],
+  "Apps": [
+    ["ISE Prep (live)", "https://belipede.github.io/ise-prep-web/", "Pages"],
+    ["ISE Prep repo", gh("ise-prep-web"), "GitHub"],
+    ["Ascend repo", gh("ascend-web"), "GitHub"],
+    ["Table for Two", gh("table-for-two"), "GitHub"],
+  ],
+  "What Are We?": [
+    ["Canva designs", "https://www.canva.com/", "Canva"],
+  ],
+  "Fitness": [
+    ["Polar Flow", "https://flow.polar.com", "Now"],
+    ["Garmin Connect", "https://connect.garmin.com", "2027"],
+  ],
+};
+
+// Snapshot of To Do List > Projects (16 Dec 2026). Phase 2 swaps this for live data.
+const PROJECTS = [
+  ["Slabfolio","High",27,"Try the Card Finder test and the new Display preview",[["Repo",gh("slabfolio-web")]]],
+  ["Road to $1K","High",73,"Week 4 draft Sat 7 Nov, post Sun 8 Nov",[]],
+  ["Stock Watch Wednesday","High",57,"Week 4 draft Tue 10 Nov, post Wed 11 Nov",[]],
+  ["Claude Calls It","High",25,"Pick the first batch to submit and take the photos",[]],
+  ["Ascend habit app","High",25,"Reorder habits (due Wed 18 Nov)",[["Repo",gh("ascend-web")]]],
+  ["What Are We?","High",null,"Ideation through Dec; playtest Jan 2027",[]],
+  ["Visual Wishlist app","Low",20,"New ntfy topic (5 min); the rest waits until December",[]],
+  ["Spurs signed XI display","Low",0,"Choose the XI (current, card-ready or legends)",[]],
+];
+
+const TOP3 = ["Tidy up stale Nov/Dec ticks in To Do List","Slabfolio: run the Card Finder test","What Are We?: shortlist 3 to 4 playtest couples"];
+
+// SAMPLE fitness data. The Polar sync script will write fitness.json in this shape.
+const FITNESS = {
+  source: "polar", sample: true,
+  days: [
+    {date:"10 Dec",steps:9100,sleep_h:6.2,resting_hr:56,hrv:48,workout_min:0},
+    {date:"11 Dec",steps:12400,sleep_h:5.8,resting_hr:58,hrv:44,workout_min:45},
+    {date:"12 Dec",steps:7800,sleep_h:7.1,resting_hr:55,hrv:51,workout_min:0},
+    {date:"13 Dec",steps:15200,sleep_h:6.9,resting_hr:54,hrv:53,workout_min:60},
+    {date:"14 Dec",steps:6400,sleep_h:8.0,resting_hr:53,hrv:56,workout_min:0},
+    {date:"15 Dec",steps:11000,sleep_h:6.0,resting_hr:57,hrv:47,workout_min:30},
+    {date:"16 Dec",steps:8300,sleep_h:6.5,resting_hr:56,hrv:49,workout_min:0},
+  ]
+};
+/* ===== END EDIT ===== */
+
+const now = new Date();
+const h = now.getHours();
+document.getElementById("greet").textContent = (h<12?"Morning":h<18?"Afternoon":"Evening")+", Ben";
+document.getElementById("today").textContent = now.toLocaleDateString("en-SG",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const days = d => Math.max(0,Math.ceil((new Date(d)-now)/864e5));
+document.getElementById("ord").textContent = days(ORD_DATE);
+document.getElementById("nus").textContent = days(NUS_DATE);
+
+document.getElementById("projects").innerHTML = PROJECTS.map(([n,p,pct,next,links])=>`
+  <div class="proj"><b>${n}</b><span class="pill ${p}">${p}</span>
+  <div>${pct==null?'<span class="next">no tasks yet</span>':`<div class="bar"><i style="width:${pct}%"></i></div><span class="next">${pct}%</span>`}</div>
+  <span class="next">${next}</span>
+  <span class="links">${links.map(([t,u])=>`<a href="${u}" target="_blank">${t}</a>`).join("")}</span></div>`).join("");
+
+if(!IS_PRIVATE){
+  document.querySelectorAll(".card")[1].style.display="none";
+  document.querySelector("#fit").previousElementSibling.querySelector("small").textContent="weekly summary";
+  for(const g of Object.keys(LINKS)) if(!LINKS[g].length) delete LINKS[g];
+} else {
+  // Private links live only in private.js on Ben's PC.
+  for(const [g,ls] of Object.entries(PRIVATE.links||{})) LINKS[g]=[...ls,...(LINKS[g]||[])];
+  PROJECTS.forEach(p=>p[4]=[...((PRIVATE.projectLinks||{})[p[0]]||[]),...p[4]]);
+}
+document.getElementById("top3").innerHTML = TOP3.map(t=>`<li>${t}</li>`).join("");
+const r = ROAD_TO_1K;
+document.getElementById("r1k").style.width = r.earned==null?"0":Math.min(100,r.earned/r.goal*100)+"%";
+document.getElementById("r1kText").textContent = r.earned==null?"S$ figure appears once Cards v2 is linked":`S$${r.earned} of S$${r.goal}`;
+
+document.getElementById("linkgroups").innerHTML = Object.entries(LINKS).map(([g,ls])=>`
+  <div class="group">${g}</div><div class="linkgrid">${ls.map(([t,u,s])=>`<a href="${u}" target="_blank">${t}<small>${s}</small></a>`).join("")}</div>`).join("");
+
+const d = FITNESS.days, avg = k => d.reduce((a,x)=>a+x[k],0)/d.length;
+document.getElementById("fit").innerHTML = [
+  [Math.round(avg("steps")).toLocaleString(),"avg steps/day"],
+  [avg("sleep_h").toFixed(1)+" h","avg sleep"],
+  [Math.round(avg("resting_hr"))+" bpm","resting HR"],
+  [d.reduce((a,x)=>a+x.workout_min,0)+" min","training"],
+].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+const max=9, pts=d.map((x,i)=>`${i*(300/(d.length-1))},${70-(x.sleep_h/max)*65}`).join(" ");
+document.getElementById("sleepChart").innerHTML =
+  `<line x1="0" x2="300" y1="${70-(7/max)*65}" y2="${70-(7/max)*65}" stroke="#26304a" stroke-dasharray="4"/>
+   <polyline points="${pts}" fill="none" stroke="#5b8cff" stroke-width="2"/>`;
+</script>
+</body>
+</html>
