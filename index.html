@@ -71,7 +71,7 @@
   </section>
 
   <section class="card span5">
-    <h2>Fitness · last 7 days <small class="sample">sample data until Polar sync is set up</small></h2>
+    <h2>Fitness · last 7 days <small class="sample" id="fitSrc">sample data</small></h2>
     <div class="stats" id="fit"></div>
     <div class="group">Sleep (hrs)</div>
     <svg id="sleepChart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
@@ -132,16 +132,16 @@ const PROJECTS = [
 const TOP3 = ["Tidy up stale Nov/Dec ticks in To Do List","Slabfolio: run the Card Finder test","What Are We?: shortlist 3 to 4 playtest couples"];
 
 // SAMPLE fitness data. The Polar sync script will write fitness.json in this shape.
-const FITNESS = {
+const FITNESS = window.HEALTH || {
   source: "polar", sample: true,
   days: [
-    {date:"10 Dec",steps:9100,sleep_h:6.2,resting_hr:56,hrv:48,workout_min:0},
-    {date:"11 Dec",steps:12400,sleep_h:5.8,resting_hr:58,hrv:44,workout_min:45},
-    {date:"12 Dec",steps:7800,sleep_h:7.1,resting_hr:55,hrv:51,workout_min:0},
-    {date:"13 Dec",steps:15200,sleep_h:6.9,resting_hr:54,hrv:53,workout_min:60},
-    {date:"14 Dec",steps:6400,sleep_h:8.0,resting_hr:53,hrv:56,workout_min:0},
-    {date:"15 Dec",steps:11000,sleep_h:6.0,resting_hr:57,hrv:47,workout_min:30},
-    {date:"16 Dec",steps:8300,sleep_h:6.5,resting_hr:56,hrv:49,workout_min:0},
+    {date:"10 Dec",steps:9100,sleep_h:6.2,active_kcal:448,workout_min:0},
+    {date:"11 Dec",steps:12400,sleep_h:5.8,active_kcal:464,workout_min:45},
+    {date:"12 Dec",steps:7800,sleep_h:7.1,active_kcal:440,workout_min:0},
+    {date:"13 Dec",steps:15200,sleep_h:6.9,active_kcal:432,workout_min:60},
+    {date:"14 Dec",steps:6400,sleep_h:8.0,active_kcal:424,workout_min:0},
+    {date:"15 Dec",steps:11000,sleep_h:6.0,active_kcal:456,workout_min:30},
+    {date:"16 Dec",steps:8300,sleep_h:6.5,active_kcal:448,workout_min:0},
   ]
 };
 /* ===== END EDIT ===== */
@@ -185,11 +185,12 @@ document.getElementById("r1kText").textContent = r.earned==null?"S$ figure appea
 document.getElementById("linkgroups").innerHTML = Object.entries(LINKS).map(([g,ls])=>`
   <div class="group">${g}</div><div class="linkgrid">${ls.map(([t,u,s])=>`<a href="${u}" target="_blank">${t}<small>${s}</small></a>`).join("")}</div>`).join("");
 
-const d = FITNESS.days, avg = k => d.reduce((a,x)=>a+x[k],0)/d.length;
+if(!FITNESS.sample){const f=document.getElementById("fitSrc");f.className="next";f.textContent="Polar + iPhone via Apple Health · "+FITNESS.syncedAt;}
+const d = FITNESS.days.length ? FITNESS.days : [{date:"",steps:0,sleep_h:0,active_kcal:0,workout_min:0}], avg = k => d.reduce((a,x)=>a+(x[k]||0),0)/d.length;
 document.getElementById("fit").innerHTML = [
   [Math.round(avg("steps")).toLocaleString(),"avg steps/day"],
   [avg("sleep_h").toFixed(1)+" h","avg sleep"],
-  [Math.round(avg("resting_hr"))+" bpm","resting HR"],
+  [Math.round(avg("active_kcal"))+" kcal","active energy/day"],
   [d.reduce((a,x)=>a+x.workout_min,0)+" min","training"],
 ].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
 const max=9, pts=d.map((x,i)=>`${i*(300/(d.length-1))},${70-(x.sleep_h/max)*65}`).join(" ");
